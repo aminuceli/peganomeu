@@ -31,8 +31,8 @@ function novoCodigo() {
 function resumo(codigo) {
   const s = salas.get(codigo);
   return {
-    codigo, anfitriao: s.anfitriao, rolando: !!s.partida,
-    jogadores: [...s.jogadores].map(([id, j]) => ({ id, nome: j.nome, cor: j.cor, pers: j.pers }))
+    codigo, anfitriao: s.anfitriao, rolando: !!s.partida, modo: s.modo, robos: s.robos,
+    jogadores: [...s.jogadores].map(([id, j]) => ({ id, nome: j.nome, cor: j.cor, pers: j.pers, time: j.time }))
   };
 }
 const avisar = codigo => { io.to(codigo).emit('sala', resumo(codigo)); mudou(); };
@@ -43,7 +43,7 @@ function listaSalas() {
     const dono = s.jogadores.get(s.anfitriao);
     return {
       codigo, dono: dono ? dono.nome : 'Jogador', n: s.jogadores.size, max: MAX_JOGADORES,
-      rolando: !!s.partida, cen: s.partida ? s.partida.cen : -1, dif: s.partida ? s.partida.dif : -1
+      rolando: !!s.partida, modo: s.modo, cen: s.partida ? s.partida.cen : -1, dif: s.partida ? s.partida.dif : -1
     };
   });
 }
@@ -54,6 +54,7 @@ function mudou() { // junta mudanças próximas em um único aviso
 const limparNome = n => String(n || 'Jogador').replace(/[<>\u0000-\u001f]/g, '').trim().slice(0, 14) || 'Jogador';
 const limparDif = d => [0, 1, 2].includes(d) ? d : 1;
 
+const limparModo = d => ({ modo: d && d.modo === 'times' ? 'times' : 'coop', robos: d && [0, 1, 2, 3, 4].includes(d.robos) ? d.robos : 2 });
 const limparPers = p => Number.isInteger(p) && p >= 0 && p < 5 ? p : 0;
 
 function colocar(socket, codigo, nome, pers) {
@@ -61,7 +62,9 @@ function colocar(socket, codigo, nome, pers) {
   const usadas = new Set([...s.jogadores.values()].map(j => j.cor));
   let cor = 0;
   while (usadas.has(cor)) cor++;
-  s.jogadores.set(socket.id, { nome, cor, pers: limparPers(pers), jogando: false });
+  const azuis = [...s.jogadores.values()].filter(j => !j.time).length;
+  const time = azuis > s.jogadores.size - azuis ? 1 : 0; // entra no time menor
+  s.jogadores.set(socket.id, { nome, cor, pers: limparPers(pers), time, jogando: false });
   socket.data.sala = codigo;
   socket.leave('saguao');
   socket.join(codigo);
@@ -90,7 +93,7 @@ function trocarAnfitriao(s) {
 
 // mensagens que só o anfitrião pode mandar
 const SO_ANFITRIAO = new Set(['bt', 'morte', 'ferir', 'pegou', 'reviver', 'fim', 'itens', 'item', 'boom', 'barris', 'gb']);
-const LIVRES = new Set(['tj', 'dano', 'caiu', 'pega', 'levanta', 'quer', 'gr', 'gx', 'tirob', 'placar']);
+const LIVRES = new Set(['tj', 'dano', 'caiu', 'pega', 'levanta', 'quer', 'gr', 'gx', 'tirob', 'placar', 'pvp', 'abate']);
 
 io.on('connection', socket => {
   let cota = 120, ultima = Date.now();
@@ -109,7 +112,7 @@ io.on('connection', socket => {
     if (salas.size >= 200) return ok({ erro: 'O servidor está cheio. Tente mais tarde.' });
     sair(socket);
     const codigo = novoCodigo();
-    salas.set(codigo, { jogadores: new Map(), anfitriao: socket.id, partida: null, ultimoB: 0, privada: !!(d && d.privada) });
+    salas.set(codigo, { jogadores: new Map(), anfitriao: socket.id, partida: null, ultimoB: 0, privada: !!(d && d.privada), ...limparModo(d) });
     ok(colocar(socket, codigo, limparNome(d && d.nome), d && d.pers));
   });
   socket.on('entrar', (d, ok) => {
@@ -128,12 +131,26 @@ io.on('connection', socket => {
     s.jogadores.get(socket.id).pers = limparPers(p);
     avisar(socket.data.sala);
   });
+  socket.on('time', t => {
+    const s = minha();
+    if (!s || !permitido() || (t !== 0 && t !== 1)) return;
+    const j = s.jogadores.get(socket.id);
+    if (s.partida && j.jogando) return; // não troca no meio da partida
+    j.time = t;
+    avisar(socket.data.sala);
+  });
+  socket.on('modo', d => {
+    const s = minha();
+    if (!s || s.anfitriao !== socket.id || s.partida || !permitido()) return;
+    Object.assign(s, limparModo(d));
+    avisar(socket.data.sala);
+  });
   socket.on('sair', () => sair(socket));
 
   socket.on('comecar', d => {
     const s = minha();
     if (!s || s.anfitriao !== socket.id) return;
-    s.partida = { semente: 1 + Math.floor(Math.random() * 2e9), dif: limparDif(d && d.dif), cen: limparDif(d ? d.cen : 0) };
+    s.partida = { semente: 1 + Math.floor(Math.random() * 2e9), dif: limparDif(d && d.dif), cen: limparDif(d ? d.cen : 0), modo: s.modo, robos: s.robos };
     s.ultimoB = Date.now() + 15000; // tempo para todos montarem o mapa
     for (const j of s.jogadores.values()) { j.jogando = true; j.visto = 0; }
     io.to(socket.data.sala).emit('comecou', s.partida);
