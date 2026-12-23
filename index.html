@@ -2,7 +2,8 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Labirinto - Sobrevivente</title>
 <style>
 *{box-sizing:border-box;user-select:none;-webkit-user-select:none}
@@ -64,10 +65,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 #sens{vertical-align:middle;accent-color:var(--ambar)}
 #mob{position:fixed;inset:0;z-index:20;pointer-events:none}
 #olhar{position:absolute;inset:0 0 0 45%;pointer-events:auto}
-#joy{position:absolute;bottom:80px;left:22px;width:128px;height:128px;border-radius:50%;background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.25);pointer-events:auto}
 #knob{position:absolute;top:50%;left:50%;width:52px;height:52px;margin:-26px;border-radius:50%;background:rgba(255,255,255,.45)}
 .mb{position:absolute;pointer-events:auto;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;font-size:12px;width:54px;height:54px}
-#m-tiro{right:26px;bottom:120px;width:80px;height:80px;background:rgba(200,60,40,.6);font-size:14px}
 #m-mira{right:118px;bottom:112px}#m-pulo{right:34px;bottom:212px}#m-rec{right:112px;bottom:178px}#m-troca{right:186px;bottom:112px}#m-pausa{right:14px;top:12px;width:44px;height:44px}
 .toque #mapa canvas{width:104px;height:104px}.toque #vida{width:130px;bottom:12px}.toque #n-hp{font-size:24px}.toque #a-mun{font-size:28px}.toque #slots{display:none}.toque #feed{right:70px}.toque #arma{bottom:10px}
 @media(max-width:720px){#armas{grid-template-columns:repeat(2,1fr)}#menu{background:rgba(10,11,10,.88)}#menu .cx{padding:18px}#tempo{font-size:28px}#feed{top:70px}#menu p{font-size:15px}}
@@ -77,8 +76,26 @@ button{font:inherit;color:inherit;cursor:pointer}
 #sala-lista{display:flex;flex-wrap:wrap;gap:6px}#sala-lista span{border-left:4px solid;background:rgba(0,0,0,.4);padding:4px 10px}#sala-aviso{margin-top:8px;color:#f3c98a;font-size:15px;min-height:18px}
 #cheia-l{margin-left:18px;font-size:16px}#cheia{accent-color:var(--ambar);width:17px;height:17px;vertical-align:-3px}#sair{margin-left:10px}#jogar:disabled{background:#6f675a;cursor:default}
 #clique{position:absolute;left:0;right:0;bottom:15%;text-align:center;font-size:18px;color:var(--ambar);text-shadow:0 1px 5px #000}#equipe{margin-top:6px;font-size:14px}#equipe i{display:block;height:4px;background:rgba(0,0,0,.6);margin:2px 0 5px}#equipe b{display:block;height:100%;background:var(--osso)}
-#m-volta{right:196px;bottom:178px}
 @media(max-height:780px) and (min-height:481px){h1{font-size:44px;margin-bottom:8px}#texto{margin-bottom:12px!important;font-size:15px!important}.card small{display:none}#armas,#difs{margin-bottom:12px}#menu .cx{padding-top:14px;padding-bottom:14px}#ctrl{margin-top:12px!important;font-size:13px!important}#jogar{padding:12px 30px}}
+/* celular: margens seguras para telas com recorte */
+#mob{--e:max(16px,env(safe-area-inset-left));--d:max(16px,env(safe-area-inset-right));--b:max(14px,env(safe-area-inset-bottom))}
+#joyz{position:absolute;left:0;top:30%;bottom:0;width:42%;pointer-events:auto}
+#joy{position:absolute;left:calc(var(--e) + 26px);bottom:calc(var(--b) + 44px);width:128px;height:128px;border-radius:50%;background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.28);pointer-events:none}
+#joy.corre{border-color:var(--ambar)}
+.mb svg{width:52%;height:52%;pointer-events:none}.mb.on{background:var(--ambar);color:#17120a}.mb:active{background:rgba(240,166,58,.6)}
+#m-tiro{right:calc(var(--d) + 14px);bottom:calc(var(--b) + 84px);width:84px;height:84px;background:rgba(200,60,40,.6)}
+#m-tiro2{left:calc(var(--e) + 128px);bottom:calc(var(--b) + 192px);width:58px;height:58px;background:rgba(200,60,40,.5)}
+#m-mira{right:calc(var(--d) + 112px);bottom:calc(var(--b) + 112px);width:60px;height:60px}
+#m-pulo{right:calc(var(--d) + 8px);bottom:calc(var(--b) + 180px);width:58px;height:58px}
+#m-agacha{right:calc(var(--d) + 112px);bottom:calc(var(--b) + 44px);width:58px;height:58px}
+#m-rec{right:calc(var(--d) + 78px);bottom:calc(var(--b) + 182px)}
+#m-troca{right:calc(var(--d) + 184px);bottom:calc(var(--b) + 60px)}
+#m-volta{right:calc(var(--d) + 184px);bottom:calc(var(--b) + 126px)}
+#m-luz{right:calc(var(--d) + 58px);top:12px;width:46px;height:46px}#m-pausa{right:var(--d);top:12px;width:46px;height:46px}
+.toque #mapa{left:max(14px,env(safe-area-inset-left))}.toque #feed{right:calc(max(16px,env(safe-area-inset-right)) + 116px)}
+.toque #vida{left:50%;transform:translateX(-50%);width:170px}.toque #n-hp{display:inline-block}.toque #arma{right:max(16px,env(safe-area-inset-right))}.toque #a-nome{font-size:14px}
+#deitar{display:none;position:fixed;inset:0;z-index:25;background:rgba(10,11,10,.94);align-items:center;justify-content:center;text-align:center;font-size:24px;padding:30px}
+@media(orientation:portrait){.toque.jogando #deitar{display:flex}}
 </style>
 </head>
 <body>
@@ -95,8 +112,9 @@ button{font:inherit;color:inherit;cursor:pointer}
   <div id="vida"><div id="n-hp">100</div><div class="barra"><b id="b-hp"></b></div><div class="barra" style="height:6px"><b id="b-col" style="width:0"></b></div></div>
   <div id="arma"><div id="a-nome"></div><div><span id="a-mun"></span> <span id="a-res"></span></div><div id="slots"></div></div>
 </div>
-<div id="mob" class="oculto"><div id="olhar"></div><div id="joy"><div id="knob"></div></div>
-  <div id="m-tiro" class="mb">ATIRAR</div><div id="m-mira" class="mb">MIRA</div><div id="m-pulo" class="mb">PULAR</div><div id="m-rec" class="mb">RECAR.</div><div id="m-troca" class="mb">ARMA</div><div id="m-volta" class="mb">VIRAR</div><div id="m-pausa" class="mb">II</div></div>
+<div id="mob" class="oculto"><div id="olhar"></div><div id="joyz"><div id="joy"><div id="knob"></div></div></div>
+  <div id="m-tiro" class="mb" role="button" aria-label="Atirar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21V10c0-4 3-7 3-7s3 3 3 7v11zM9 17h6"/></svg></div><div id="m-tiro2" class="mb" role="button" aria-label="Atirar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21V10c0-4 3-7 3-7s3 3 3 7v11zM9 17h6"/></svg></div><div id="m-mira" class="mb" role="button" aria-label="Mirar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6"/></svg></div><div id="m-pulo" class="mb" role="button" aria-label="Pular"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V5M5 12l7-7 7 7"/></svg></div><div id="m-agacha" class="mb" role="button" aria-label="Agachar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M6 10l6 6 6-6M5 21h14"/></svg></div><div id="m-rec" class="mb" role="button" aria-label="Recarregar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.5-5.8M20 3v5h-5"/></svg></div><div id="m-troca" class="mb" role="button" aria-label="Trocar de arma"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h15l-4-4M20 16H5l4 4"/></svg></div><div id="m-volta" class="mb" role="button" aria-label="Meia-volta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 20V9a5 5 0 0 1 10 0v9M13 14l4 4 4-4"/></svg></div><div id="m-luz" class="mb" role="button" aria-label="Lanterna"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3h8v4l-2 3v11h-4V10L8 7zM8 7h8"/></svg></div><div id="m-pausa" class="mb" role="button" aria-label="Pausar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></div></div>
+<div id="deitar">Vire o celular de lado para jogar</div>
 <div id="menu"><div class="cx">
   <h1 id="titulo">Labirinto</h1>
   <p id="texto">Um prédio de três andares com varandas, terraço e pátio, que muda a cada partida. Os soldados caçam você. Sua única missão é continuar vivo.</p>
@@ -106,7 +124,7 @@ button{font:inherit;color:inherit;cursor:pointer}
   <div id="escolha"><div class="rot">Arma principal (a pistola vai junto)</div><div id="armas"></div>
   <div id="dif-cx"><div class="rot">Dificuldade</div><div id="difs"><button data-d="0">Fácil</button><button data-d="1" class="on">Normal</button><button data-d="2">Difícil</button></div></div></div>
   <button id="jogar" disabled>Carregando...</button><button id="sair" class="bt oculto">Sair da sala</button><label id="cheia-l"><input id="cheia" type="checkbox" checked> Tela cheia</label><span id="rec"></span>
-  <p id="ctrl"><span id="ctrl-pc">WASD anda, Shift corre, C agacha, Espaço pula. Mova o mouse ou use as setas para virar, Q dá meia-volta. Botão esquerdo atira, direito mira, R recarrega. 1 a 5 ou a roda trocam de arma. F lanterna, T tela cheia, + e − mudam a velocidade do giro, Esc pausa.</span><span id="ctrl-m" class="oculto">Use o celular deitado. Direcional à esquerda para andar, arraste no lado direito para olhar.</span><br><label>Velocidade do giro <input id="sens" type="range" min="0.3" max="4" step="0.1" value="1"></label></p>
+  <p id="ctrl"><span id="ctrl-pc">WASD anda, Shift corre, C agacha, Espaço pula. Mova o mouse ou use as setas para virar, Q dá meia-volta. Botão esquerdo atira, direito mira, R recarrega. 1 a 5 ou a roda trocam de arma. F lanterna, T tela cheia, + e − mudam a velocidade do giro, Esc pausa.</span><span id="ctrl-m" class="oculto">Use o celular deitado. Toque em qualquer ponto da esquerda e arraste para andar; empurre até o fim para correr. Arraste na direita para olhar. Dá para mirar arrastando o próprio botão de tiro.</span><br><label>Velocidade do giro <input id="sens" type="range" min="0.3" max="4" step="0.1" value="1"></label></p>
 </div></div>
 <script src="/socket.io/socket.io.js"></script>
 <script src="three.min.js"></script>
@@ -1009,7 +1027,7 @@ function animarArma(dt){const w=ARMAS[J_.arma],m=FP[J_.arma];for(const t of ORDE
 // ==========================================
 let joy={x:0,y:0};
 function moverJogador(dt){let mx=(teclas.KeyD?1:0)-(teclas.KeyA?1:0)+joy.x,mz=(teclas.KeyS?1:0)-(teclas.KeyW?1:0)+joy.y;const l=Math.hypot(mx,mz);if(l>1){mx/=l;mz/=l}if(J_.caido)mx=mz=0;
-  const aga=!!teclas.KeyC;J_.correndo=(teclas.ShiftLeft||teclas.ShiftRight||joy.y<-.92)&&l>.3&&mz<.3&&!aga&&!J_.mirando&&!atirando;
+  const aga=!!teclas.KeyC;J_.correndo=(teclas.ShiftLeft||teclas.ShiftRight||joy.y<-.85)&&l>.3&&mz<.3&&!aga&&!J_.mirando&&!atirando;
   const v=aga?2.5:J_.mirando?2.9:J_.correndo?7:4.7,s=Math.sin(J_.yaw),c=Math.cos(J_.yaw),ac=1-Math.exp(-dt*(J_.noChao?13:3));J_.vx=lerp(J_.vx,(mx*c+mz*s)*v,ac);J_.vz=lerp(J_.vz,(mz*c-mx*s)*v,ac);
   J_.pos.x+=J_.vx*dt;J_.pos.z+=J_.vz*dt;empurrar(J_.pos,.38,aga?1.2:1.8);
   J_.vy-=18*dt;J_.pos.y+=J_.vy*dt;const g=chao(J_.pos.x,J_.pos.y+(J_.noChao?.12:0),J_.pos.z);
@@ -1177,6 +1195,10 @@ const SENS=.0027;
 function girar(dt){const l=(teclas.ArrowLeft?1:0)-(teclas.ArrowRight?1:0),v=(teclas.ArrowUp?1:0)-(teclas.ArrowDown?1:0),z=lerp(1,ARMAS[J_.arma].zoom/78,J_.ads);J_.gv=lerp(J_.gv||0,l,1-Math.exp(-dt*10));J_.yaw+=J_.gv*3*dt*z*Math.sqrt(sens);J_.pitch=clamp(J_.pitch+v*1.6*dt*z,-1.5,1.5);
   if(J_.virar){const p=Math.sign(J_.virar)*Math.min(Math.abs(J_.virar),dt*15);J_.yaw+=p;J_.virar-=p;if(Math.abs(J_.virar)<1e-4)J_.virar=0}
   if(!toque&&!document.pointerLockElement&&estado==='jogo'){const b=innerWidth*.22,e=mouseX<b?1-mouseX/b:mouseX>innerWidth-b?-(1-(innerWidth-mouseX)/b):0,h=innerHeight*.12,q=mouseY<h?1-mouseY/h:mouseY>innerHeight-h?-(1-(innerHeight-mouseY)/h):0;if(mouseX){J_.yaw+=e*Math.abs(e)*3.4*dt*z;J_.pitch=clamp(J_.pitch+q*1.2*dt*z,-1.5,1.5)}}}
+// no toque, uma ajuda leve de mira puxa para o soldado que já está quase no centro
+let ajT=0,ajB=null;function ajudaMira(dt){if(!toque||J_.caido||!(atirando||J_.mirando)){ajB=null;return}ajT-=dt;const ang=b=>{const dx=b.pos.x-J_.olho.x,dz=b.pos.z-J_.olho.z,dy=b.pos.y+1.2-b.agacha*.4-J_.olho.y,a=Math.atan2(-dx,-dz)-J_.yaw;return[Math.atan2(Math.sin(a),Math.cos(a)),Math.atan2(dy,Math.hypot(dx,dz))-J_.pitch]};
+  if(ajT<=0){ajT=.15;ajB=null;let m=.1;for(const b of BOTS){if(!b.vivo||b.pos.distanceTo(J_.pos)>40)continue;const [a,p]=ang(b),d=Math.hypot(a,p);if(d<m&&visao(J_.olho,_a.set(b.pos.x,b.pos.y+1.2-b.agacha*.4,b.pos.z))){m=d;ajB=b}}}
+  if(ajB&&ajB.vivo){const [a,p]=ang(ajB),k=1-Math.exp(-dt*3.2);J_.yaw+=a*k;J_.pitch+=p*k}}
 function meiaVolta(){if(estado==='jogo'&&!J_.virar)J_.virar=Math.PI}
 const emCheia=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
 function telaCheia(liga){const d=document.documentElement;try{if(liga&&!emCheia()){const p=(d.requestFullscreen||d.webkitRequestFullscreen||(()=>{})).call(d,{navigationUI:'hide'});const g=()=>{if(toque&&screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{})};p&&p.then?p.then(g).catch(()=>{}):g()}else if(!liga&&emCheia())(document.exitFullscreen||document.webkitExitFullscreen).call(document)}catch(e){}}
@@ -1195,17 +1217,20 @@ addEventListener('mousedown',e=>{if(estado!=='jogo'||toque)return;if(!document.p
 addEventListener('mouseup',e=>{if(toque)return;if(e.button===0)atirando=gatilho=false;if(e.button===2)J_.mirando=false});
 addEventListener('contextmenu',e=>e.preventDefault());addEventListener('wheel',e=>{if(estado==='jogo')rodar(e.deltaY>0?1:-1)},{passive:true});
 // toque
-{const jz=$('joy'),kn=$('knob');let jid=null;const upd=t=>{const r=jz.getBoundingClientRect();let dx=t.clientX-r.left-r.width/2,dy=t.clientY-r.top-r.height/2;const d=Math.hypot(dx,dy),m=46;if(d>m){dx*=m/d;dy*=m/d}kn.style.transform=`translate(${dx}px,${dy}px)`;joy.x=dx/m;joy.y=dy/m};
- const op={passive:false};jz.addEventListener('touchstart',e=>{e.preventDefault();jid=e.changedTouches[0].identifier;upd(e.changedTouches[0])},op);jz.addEventListener('touchmove',e=>{e.preventDefault();for(const t of e.changedTouches)if(t.identifier===jid)upd(t)},op);const f=e=>{for(const t of e.changedTouches)if(t.identifier===jid){jid=null;joy.x=joy.y=0;kn.style.transform=''}};jz.addEventListener('touchend',f);jz.addEventListener('touchcancel',f);
+{const jz=$('joyz'),jo=$('joy'),kn=$('knob');let jid=null,ox=0,oy=0;
+ // o direcional nasce onde o dedo encosta
+ const upd=t=>{let dx=t.clientX-ox,dy=t.clientY-oy;const d=Math.hypot(dx,dy),m=48;if(d>m){dx*=m/d;dy*=m/d}kn.style.transform=`translate(${dx}px,${dy}px)`;joy.x=Math.abs(dx)<5?0:dx/m;joy.y=Math.abs(dy)<5?0:dy/m;jo.classList.toggle('corre',joy.y<-.85)};
+ const ini=t=>{jid=t.identifier;const r=jz.getBoundingClientRect();ox=clamp(t.clientX,r.left+66,r.right);oy=clamp(t.clientY,r.top+40,r.bottom-66);Object.assign(jo.style,{left:ox-r.left-64+'px',top:oy-r.top-64+'px',bottom:'auto'});upd(t)};
+ const op={passive:false};jz.addEventListener('touchstart',e=>{e.preventDefault();if(jid===null)ini(e.changedTouches[0])},op);jz.addEventListener('touchmove',e=>{e.preventDefault();for(const t of e.changedTouches)if(t.identifier===jid)upd(t)},op);const f=e=>{for(const t of e.changedTouches)if(t.identifier===jid){jid=null;joy.x=joy.y=0;kn.style.transform='';jo.classList.remove('corre');jo.style.cssText=''}};jz.addEventListener('touchend',f);jz.addEventListener('touchcancel',f);
  const arr=(el,ini,fi)=>{let id=null,x,y;el.addEventListener('touchstart',e=>{e.preventDefault();const t=e.changedTouches[0];id=t.identifier;x=t.clientX;y=t.clientY;ini&&ini()},op);el.addEventListener('touchmove',e=>{e.preventDefault();for(const t of e.changedTouches)if(t.identifier===id){olhar(t.clientX-x,t.clientY-y,.0068);x=t.clientX;y=t.clientY}},op);const g=e=>{for(const t of e.changedTouches)if(t.identifier===id){id=null;fi&&fi()}};el.addEventListener('touchend',g);el.addEventListener('touchcancel',g)};
  arr($('olhar'));arr($('m-tiro'),()=>{atirando=gatilho=true},()=>{atirando=gatilho=false});
- const bt=(i,fn)=>$(i).addEventListener('touchstart',e=>{e.preventDefault();if(estado==='jogo')fn()},op);bt('m-mira',()=>J_.mirando=!J_.mirando);bt('m-pulo',pular);bt('m-rec',recarregar);bt('m-troca',()=>rodar(1));bt('m-pausa',pausar);bt('m-volta',meiaVolta)}
+ const bt=(i,fn)=>$(i).addEventListener('touchstart',e=>{e.preventDefault();if(estado==='jogo')fn()},op);arr($('m-tiro2'),()=>{atirando=gatilho=true},()=>{atirando=gatilho=false});arr($('m-mira'),()=>{if(estado==='jogo'&&!J_.caido)J_.mirando=!J_.mirando});bt('m-agacha',()=>teclas.KeyC=!teclas.KeyC);bt('m-luz',()=>{J_.lant=!J_.lant;som('clique',.4)});for(const g of ['gesturestart','dblclick'])document.addEventListener(g,e=>e.preventDefault(),{passive:false});bt('m-pulo',pular);bt('m-rec',recarregar);bt('m-troca',()=>rodar(1));bt('m-pausa',pausar);bt('m-volta',meiaVolta)}
 function mudarSens(v){sens=clamp(Math.round(v*10)/10,.3,4);$('sens').value=sens;guardar('sens',sens)}
 function marcarDif(){document.querySelectorAll('#difs button').forEach(x=>x.classList.toggle('on',+x.dataset.d===dif))}
 
 const ver=(id,v)=>$(id).classList.toggle('oculto',!v);
 function tela(){const j=estado==='jogo';ver('menu',!j);ver('hud',j);ver('mira',j);ver('mob',j&&toque);if(!j){$('luneta').classList.add('oculto');$('dano').style.opacity=0;$('dir').style.opacity=0}
-  document.body.classList.toggle('toque',toque);ver('ctrl-pc',!toque);ver('ctrl-m',toque);ver('escolha',estado!=='pausa');ver('modo',estado!=='pausa');ver('sair',NET.on);ver('sala',online&&estado!=='pausa');ver('dif-cx',!NET.on||NET.host);$('jogar').disabled=false;ver('jogar',!online||NET.on||estado==='pausa');const r=recorde.get();$('rec').textContent=r?`Seu recorde: ${fmt(r)}`:'';
+  document.body.classList.toggle('toque',toque);document.body.classList.toggle('jogando',j);ver('ctrl-pc',!toque);ver('ctrl-m',toque);ver('escolha',estado!=='pausa');ver('modo',estado!=='pausa');ver('sair',NET.on);ver('sala',online&&estado!=='pausa');ver('dif-cx',!NET.on||NET.host);$('jogar').disabled=false;ver('jogar',!online||NET.on||estado==='pausa');const r=recorde.get();$('rec').textContent=r?`Seu recorde: ${fmt(r)}`:'';
   if(estado==='pausa'){$('titulo').textContent='Pausado';$('texto').textContent=`Você sobreviveu ${fmt(tPart)} até aqui.${NET.on?' A partida online continua enquanto este menu está aberto.':''}`;$('jogar').textContent='Continuar'}
   else{if(estado==='menu'){$('titulo').textContent='Labirinto';$('texto').textContent=TXT}const h=NET.on&&!NET.host;$('jogar').textContent=NET.on?(h?(NET.rolando?'Entrar na partida':'Esperando o anfitrião começar'):estado==='fim'?'Jogar de novo com a sala':'Começar partida'):estado==='fim'?'Tentar de novo':'Entrar no labirinto';if(h&&!NET.rolando)$('jogar').disabled=true}}
 const TXT=$('texto').textContent;let online=false;
@@ -1230,7 +1255,7 @@ function cartoes(){const W=360,A=150,rt=new THREE.WebGLRenderTarget(W,A,{encodin
 // 14. LAÇO PRINCIPAL
 // ==========================================
 let ultimo=performance.now(),mmT=0,ouT=0;
-function atualizar(dt){tempo+=dt;tPart+=dt;if(J_.caido)atirando=false;girar(dt);moverJogador(dt);atualizarCamera(dt);passoRecarga(dt);if(atirando)atirar();ondas(dt);
+function atualizar(dt){tempo+=dt;tPart+=dt;if(J_.caido)atirando=false;girar(dt);ajudaMira(dt);if(toque&&(J_.botA!==!!teclas.KeyC||J_.botM!==J_.mirando||J_.botL!==!!J_.lant)){J_.botA=!!teclas.KeyC;J_.botM=J_.mirando;J_.botL=!!J_.lant;$('m-agacha').classList.toggle('on',J_.botA);$('m-mira').classList.toggle('on',J_.botM);$('m-luz').classList.toggle('on',J_.botL)}moverJogador(dt);atualizarCamera(dt);passoRecarga(dt);if(atirando)atirar();ondas(dt);
   for(const b of BOTS)if(b.ativo){if(b.vivo)souHost()?pensar(b,dt):segueBot(b,dt);animarBot(b,dt)}redeQuadro(dt);if(!rodando())return;
   ver('clique',!toque&&estado==='jogo'&&!document.pointerLockElement);
   for(let i=coletas.length-1;i>=0;i--){const c=coletas[i];c.vida-=dt;c.h.material.opacity=.3+.18*Math.sin(tempo*3+i);let sai=c.vida<=0;if(!sai&&Math.abs(c.g.position.y-J_.pos.y)<1.2&&Math.hypot(c.g.position.x-J_.pos.x,c.g.position.z-J_.pos.z)<1.1&&podePegar(c)){if(souHost()){sai=true;enviar('pegou',{id:c.id,q:NET.id});aplicarItem(c)}else if(!(tempo-c.ped<1.5)){c.ped=tempo;enviar('pega',{id:c.id})}}if(sai){scene.remove(c.g);coletas.splice(i,1)}}
