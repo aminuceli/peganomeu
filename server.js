@@ -32,19 +32,21 @@ function resumo(codigo) {
   const s = salas.get(codigo);
   return {
     codigo, anfitriao: s.anfitriao, rolando: !!s.partida,
-    jogadores: [...s.jogadores].map(([id, j]) => ({ id, nome: j.nome, cor: j.cor }))
+    jogadores: [...s.jogadores].map(([id, j]) => ({ id, nome: j.nome, cor: j.cor, pers: j.pers }))
   };
 }
 const avisar = codigo => io.to(codigo).emit('sala', resumo(codigo));
 const limparNome = n => String(n || 'Jogador').replace(/[<>\u0000-\u001f]/g, '').trim().slice(0, 14) || 'Jogador';
 const limparDif = d => [0, 1, 2].includes(d) ? d : 1;
 
-function colocar(socket, codigo, nome) {
+const limparPers = p => Number.isInteger(p) && p >= 0 && p < 5 ? p : 0;
+
+function colocar(socket, codigo, nome, pers) {
   const s = salas.get(codigo);
   const usadas = new Set([...s.jogadores.values()].map(j => j.cor));
   let cor = 0;
   while (usadas.has(cor)) cor++;
-  s.jogadores.set(socket.id, { nome, cor, jogando: false });
+  s.jogadores.set(socket.id, { nome, cor, pers: limparPers(pers), jogando: false });
   socket.data.sala = codigo;
   socket.join(codigo);
   return { id: socket.id, cor, ...resumo(codigo) };
@@ -88,7 +90,7 @@ io.on('connection', socket => {
     sair(socket);
     const codigo = novoCodigo();
     salas.set(codigo, { jogadores: new Map(), anfitriao: socket.id, partida: null, ultimoB: 0 });
-    ok(colocar(socket, codigo, limparNome(d && d.nome)));
+    ok(colocar(socket, codigo, limparNome(d && d.nome), d && d.pers));
   });
   socket.on('entrar', (d, ok) => {
     if (typeof ok !== 'function') return;
@@ -97,15 +99,21 @@ io.on('connection', socket => {
     if (s.jogadores.has(socket.id)) return ok({ id: socket.id, cor: s.jogadores.get(socket.id).cor, ...resumo(codigo) });
     if (s.jogadores.size >= MAX_JOGADORES) return ok({ erro: 'A sala está cheia (máximo de 6 jogadores).' });
     sair(socket);
-    ok(colocar(socket, codigo, limparNome(d && d.nome)));
+    ok(colocar(socket, codigo, limparNome(d && d.nome), d && d.pers));
     avisar(codigo);
+  });
+  socket.on('pers', p => {
+    const s = minha();
+    if (!s || !permitido()) return;
+    s.jogadores.get(socket.id).pers = limparPers(p);
+    avisar(socket.data.sala);
   });
   socket.on('sair', () => sair(socket));
 
   socket.on('comecar', d => {
     const s = minha();
     if (!s || s.anfitriao !== socket.id) return;
-    s.partida = { semente: 1 + Math.floor(Math.random() * 2e9), dif: limparDif(d && d.dif) };
+    s.partida = { semente: 1 + Math.floor(Math.random() * 2e9), dif: limparDif(d && d.dif), cen: limparDif(d ? d.cen : 0) };
     s.ultimoB = Date.now() + 15000; // tempo para todos montarem o mapa
     for (const j of s.jogadores.values()) { j.jogando = true; j.visto = 0; }
     io.to(socket.data.sala).emit('comecou', s.partida);
