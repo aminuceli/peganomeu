@@ -568,7 +568,10 @@ function mobiliar(m,cx,geos,ocup,PA){
   for(const s of m.salas)for(let a=1;a<s.w;a++)for(let b=1;b<s.d;b++)if(RAND()<.8)por(pick((TEMA.ilhas||ILHAS)[s.f]),centro(s.x0+a)-C/2,s.f*H,centro(s.z0+b)-C/2,pick([0,Math.PI/2,Math.PI,-Math.PI/2]),s.f);
   // placas luminosas: saída, varanda e escadas
   for(const p of m.portas){const x=centro(p.x)+p.a*(C/2-.29),z=centro(p.z)+p.b*(C/2-.29);placa(p.v?3:0,x,p.f*H+2.95,z,-p.a,-p.b,.95,.42,p.f,true);if(!p.f){const q=C/2+.8;cx(centro(p.x)+p.a*q-(p.a?.6:1.5),2.85,centro(p.z)+p.b*q-(p.b?.6:1.5),centro(p.x)+p.a*q+(p.a?.6:1.5),2.95,centro(p.z)+p.b*q+(p.b?.6:1.5),'liso',0,{enf:1,cor:cl('#7a3b28'),uv:2})}}
-  for(const e of m.escadas)for(const [c,k,i,f] of [[e.c[0],1,1,e.f],[e.c[3],-1,2,e.f+1]]){if(e.ext&&f)continue;const x=centro(c[0])+e.dx*k*(C/2-.05),z=centro(c[1])+e.dz*k*(C/2-.05);placa(i,x,f*H+(f===2?2.4:3.2),z,-e.dx*k,-e.dz*k,.95,.42,f,true);if(f===2)cx(x-.03+e.dx*k*.05,f*H+1,z-.03+e.dz*k*.05,x+.03+e.dx*k*.05,f*H+2.2,z+.03+e.dz*k*.05,'metal',f,{enf:1,uv:2})}
+  // placa de escada: pendurada por hastes quando há teto ou mureta acima; senão, em poste no canto do patamar
+  for(const e of m.escadas)for(const [c,k,i,f] of [[e.c[0],1,1,e.f],[e.c[3],-1,2,e.f+1]]){const y=f*H,vx=e.dx*k,vz=e.dz*k,lx=Math.abs(e.dz),lz=Math.abs(e.dx),alto=f<2&&(i===1||!m.vazio[f+1][c[1]*N+c[0]]),r=alto?C/2-.05:C/2-.35,s=alto?0:1.75,x=centro(c[0])+vx*r+lx*s,z=centro(c[1])+vz*r+lz*s,py=y+(alto?3.2:2.15);
+    placa(i,x,py,z,-vx,-vz,.95,.42,f,true);const bl=(cx0,y0,y1,w,p,cor)=>{const X=x+lx*cx0+vx*p,Z=z+lz*cx0+vz*p,a=lx?w/2:.015,b=lz?w/2:.015;cx(X-a,y0,Z-a*0-b,X+a,y1,Z+b,'liso',f,{enf:1,cor:cl(cor),uv:2,passo:2})};
+    bl(0,py-.22,py+.22,.97,.025,'#0d4a2b');if(alto)for(const q of [-.36,.36])bl(q,py+.2,y+H-LAJE+.02,.03,.025,'#2b3032');else{bl(0,y,py-.2,.06,.03,'#2b3032');bl(0,y,y+.04,.34,.03,'#2b3032')}}
   // colunas que seguram as varandas do 2º andar
   for(const v of m.varandas)if(v.f===1)for(const c of [v.v[0],v.v[v.n-1]]){const s=c===v.v[0]?-1:1,x=centro(c[0])+(v.a?v.a*2.2:s*2.2),z=centro(c[1])+(v.b?v.b*2.2:s*2.2);cx(x-.17,0,z-.17,x+.17,PA,z+.17,'fach',0,{faces:'xXzZ'})}
   // pátio: jardim, estacionamento, fonte
