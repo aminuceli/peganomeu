@@ -24,3 +24,28 @@ TESTAR NO SEU PC ANTES (opcional, precisa do Node.js instalado):
 JOGAR SOZINHO SEM INTERNET: abra o index.html com dois cliques.
 
 ATUALIZAR DEPOIS: troque o arquivo no GitHub. O Render publica sozinho.
+
+CRIAR MAPAS: no menu do jogo, "Criar mapa". Use "Testar" para jogar e
+"Baixar arquivo" para guardar uma cópia (nome-do-mapa.mapa.json).
+
+COLOCAR UM MAPA PARA TODOS: envie o arquivo .mapa.json para o GitHub,
+solto, junto do server.js (sem subpasta). Quando o Render terminar de
+publicar, o mapa aparece no menu de todo mundo em "Mapas criados".
+O nome do arquivo precisa terminar em .mapa.json. São lidos até 40.
+
+FORMATO DO ARQUIVO (para quem quiser gerar mapas por script):
+  nome, tema (0 prédio, 1 hospital, 2 deserto, 3 cidade)
+  rua: número do piso que fica no nível da rua (0 = o mais baixo)
+  andares: de 1 a 5, do mais baixo para o mais alto. Em cada um:
+     celulas: 21 linhas de 21 letras
+        . vazio   i interno   c calçada   a asfalto   g grama
+        d laje    m metrô     t trilho    X prédio fechado
+     v: 21 linhas de 22 números (paredes em pé)
+     h: 22 linhas de 21 números (paredes deitadas)
+        0 nada  1 parede  2 janela  3 mureta  4 porta  5 grade
+  escadas: [piso, x, z, direção]  0 leste 1 oeste 2 sul 3 norte
+     (ocupa 4 quadrados em linha: chegada, 2 de degraus, saída em cima)
+  objetos: [nome, piso, x, z, giro de 0 a 3, desvio x, desvio z]
+  luzes: [piso, x, z]     bases: [[piso,x,z] azul, [piso,x,z] vermelho]
+  itens: [tipo, piso, x, z]
+  Para ver os nomes dos objetos, baixe uma cópia de um cenário pronto.
