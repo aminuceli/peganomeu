@@ -1,6 +1,7 @@
 // Labirinto - servidor das salas online (Node + Express + Socket.IO)
 // O servidor junta os jogadores e repassa as mensagens. Quem comanda os
 // soldados é o navegador do anfitrião; se ele sair ou travar, outro assume.
+const fs = require('fs');
 const path = require('path');
 const http = require('http');
 const express = require('express');
@@ -8,7 +9,7 @@ const { Server } = require('socket.io');
 
 const app = express();
 const server = http.createServer(app);
-const io = new Server(server, { maxHttpBufferSize: 1e5, pingInterval: 10000, pingTimeout: 15000 });
+const io = new Server(server, { maxHttpBufferSize: 4e5, pingInterval: 10000, pingTimeout: 15000 });
 
 const PORTA = process.env.PORT || 3000;
 const MAX_JOGADORES = 6;
@@ -17,6 +18,19 @@ const SILENCIO_MS = 4000; // anfitrião parado por este tempo perde o comando
 app.disable('x-powered-by');
 app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'index.html')));
 app.get('/three.min.js', (req, res) => res.sendFile(path.join(__dirname, 'three.min.js'), { maxAge: '7d' }));
+// mapas do site: qualquer arquivo terminado em .mapa.json nesta pasta aparece no menu do jogo
+function mapasDoSite() {
+  const lista = [];
+  for (const nome of fs.readdirSync(__dirname).filter(n => n.endsWith('.mapa.json')).sort().slice(0, 40)) {
+    try {
+      const txt = fs.readFileSync(path.join(__dirname, nome), 'utf8');
+      if (txt.length < 4e5) lista.push(JSON.parse(txt.replace(/^\uFEFF/, '')));
+    } catch (e) { console.warn(`Mapa ignorado (${nome}): ${e.message}`); }
+  }
+  return lista;
+}
+const MAPAS_SITE = mapasDoSite();
+app.get('/mapas', (req, res) => res.json(MAPAS_SITE));
 app.get('/saude', (req, res) => res.json({ ok: true, salas: salas.size }));
 
 const salas = new Map(); // codigo -> { jogadores: Map, anfitriao, partida, ultimoB }
@@ -43,7 +57,7 @@ function listaSalas() {
     const dono = s.jogadores.get(s.anfitriao);
     return {
       codigo, nome: s.nome, meta: s.meta, dono: dono ? dono.nome : 'Jogador', n: s.jogadores.size, max: MAX_JOGADORES,
-      rolando: !!s.partida, modo: s.modo, cen: s.partida ? s.partida.cen : -1, dif: s.partida ? s.partida.dif : -1
+      rolando: !!s.partida, modo: s.modo, cen: s.partida ? s.partida.cen : -1, mapa: s.partida && s.partida.mapa ? limparNomeSala(s.partida.mapa.nome, '') : '', dif: s.partida ? s.partida.dif : -1
     };
   });
 }
@@ -155,7 +169,7 @@ io.on('connection', socket => {
   socket.on('comecar', d => {
     const s = minha();
     if (!s || s.anfitriao !== socket.id) return;
-    s.partida = { semente: 1 + Math.floor(Math.random() * 2e9), dif: limparDif(d && d.dif), cen: limparDif(d ? d.cen : 0), modo: s.modo, robos: s.robos, meta: s.meta };
+    s.partida = { semente: 1 + Math.floor(Math.random() * 2e9), dif: limparDif(d && d.dif), cen: d && Number.isInteger(d.cen) && d.cen >= 0 && d.cen < 4 ? d.cen : 0, mapa: d && d.mapa && Array.isArray(d.mapa.andares) && JSON.stringify(d.mapa).length < 3e5 ? d.mapa : undefined, modo: s.modo, robos: s.robos, meta: s.meta };
     s.ultimoB = Date.now() + 15000; // tempo para todos montarem o mapa
     for (const j of s.jogadores.values()) { j.jogando = true; j.visto = 0; }
     io.to(socket.data.sala).emit('comecou', s.partida);
