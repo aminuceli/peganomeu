@@ -1,0 +1,26 @@
+LABIRINTO ONLINE - COMO PUBLICAR NO RENDER
+
+1. GitHub: crie um repositório novo (exemplo: labirinto-online).
+   Clique em "uploading an existing file" e arraste TODOS os arquivos
+   desta pasta: server.js, package.json, render.yaml, index.html,
+   three.min.js e este LEIA-ME. Clique em "Commit changes".
+   Os arquivos ficam soltos no repositório, sem subpasta.
+
+2. Render: New > Web Service > conecte o repositório e confira:
+      Language (runtime):  Node
+      Build Command:       npm install
+      Start Command:       npm start
+      Instance Type:       Free
+   Clique para criar e espere aparecer "Live".
+
+3. Abra o endereço .onrender.com, escolha "Online com amigos",
+   escreva seu nome e clique em "Criar sala". Mande o link do convite.
+
+TESTAR NO SEU PC ANTES (opcional, precisa do Node.js instalado):
+   npm install
+   npm start
+   abra http://localhost:3000 em duas janelas lado a lado
+
+JOGAR SOZINHO SEM INTERNET: abra o index.html com dois cliques.
+
+ATUALIZAR DEPOIS: troque o arquivo no GitHub. O Render publica sozinho.

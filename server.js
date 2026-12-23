@@ -1,0 +1,162 @@
+// Labirinto - servidor das salas online (Node + Express + Socket.IO)
+// O servidor junta os jogadores e repassa as mensagens. Quem comanda os
+// soldados é o navegador do anfitrião; se ele sair ou travar, outro assume.
+const path = require('path');
+const http = require('http');
+const express = require('express');
+const { Server } = require('socket.io');
+
+const app = express();
+const server = http.createServer(app);
+const io = new Server(server, { maxHttpBufferSize: 1e5, pingInterval: 10000, pingTimeout: 15000 });
+
+const PORTA = process.env.PORT || 3000;
+const MAX_JOGADORES = 6;
+const SILENCIO_MS = 4000; // anfitrião parado por este tempo perde o comando
+
+app.disable('x-powered-by');
+app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'index.html')));
+app.get('/three.min.js', (req, res) => res.sendFile(path.join(__dirname, 'three.min.js'), { maxAge: '7d' }));
+app.get('/saude', (req, res) => res.json({ ok: true, salas: salas.size }));
+
+const salas = new Map(); // codigo -> { jogadores: Map, anfitriao, partida, ultimoB }
+const LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+function novoCodigo() {
+  let c;
+  do c = Array.from({ length: 4 }, () => LETRAS[Math.floor(Math.random() * LETRAS.length)]).join('');
+  while (salas.has(c));
+  return c;
+}
+function resumo(codigo) {
+  const s = salas.get(codigo);
+  return {
+    codigo, anfitriao: s.anfitriao, rolando: !!s.partida,
+    jogadores: [...s.jogadores].map(([id, j]) => ({ id, nome: j.nome, cor: j.cor }))
+  };
+}
+const avisar = codigo => io.to(codigo).emit('sala', resumo(codigo));
+const limparNome = n => String(n || 'Jogador').replace(/[<>\u0000-\u001f]/g, '').trim().slice(0, 14) || 'Jogador';
+const limparDif = d => [0, 1, 2].includes(d) ? d : 1;
+
+function colocar(socket, codigo, nome) {
+  const s = salas.get(codigo);
+  const usadas = new Set([...s.jogadores.values()].map(j => j.cor));
+  let cor = 0;
+  while (usadas.has(cor)) cor++;
+  s.jogadores.set(socket.id, { nome, cor, jogando: false });
+  socket.data.sala = codigo;
+  socket.join(codigo);
+  return { id: socket.id, cor, ...resumo(codigo) };
+}
+function sair(socket) {
+  const codigo = socket.data.sala, s = salas.get(codigo);
+  socket.data.sala = null;
+  if (!s) return;
+  socket.leave(codigo);
+  s.jogadores.delete(socket.id);
+  if (!s.jogadores.size) { salas.delete(codigo); return; }
+  if (s.anfitriao === socket.id) trocarAnfitriao(s);
+  avisar(codigo);
+}
+function trocarAnfitriao(s) {
+  const ids = [...s.jogadores.keys()].filter(id => id !== s.anfitriao);
+  const novo = ids.find(id => s.jogadores.get(id).jogando && Date.now() - s.jogadores.get(id).visto < 2000)
+    || ids.find(id => s.jogadores.get(id).jogando) || ids[0];
+  if (novo) s.anfitriao = novo;
+  if (s.partida && ![...s.jogadores.values()].some(j => j.jogando)) s.partida = null;
+  s.ultimoB = Date.now();
+}
+
+// mensagens que só o anfitrião pode mandar
+const SO_ANFITRIAO = new Set(['bt', 'morte', 'ferir', 'pegou', 'reviver', 'fim', 'itens', 'item']);
+const LIVRES = new Set(['tj', 'dano', 'caiu', 'pega', 'levanta', 'quer']);
+
+io.on('connection', socket => {
+  let cota = 120, ultima = Date.now();
+  const permitido = () => { // no máximo cerca de 120 mensagens por segundo
+    const n = Date.now();
+    cota = Math.min(240, cota + (n - ultima) * 0.12);
+    ultima = n;
+    return cota >= 1 && (cota--, true);
+  };
+  const minha = () => salas.get(socket.data.sala);
+
+  socket.on('criar', (d, ok) => {
+    if (typeof ok !== 'function') return;
+    if (salas.size >= 200) return ok({ erro: 'O servidor está cheio. Tente mais tarde.' });
+    sair(socket);
+    const codigo = novoCodigo();
+    salas.set(codigo, { jogadores: new Map(), anfitriao: socket.id, partida: null, ultimoB: 0 });
+    ok(colocar(socket, codigo, limparNome(d && d.nome)));
+  });
+  socket.on('entrar', (d, ok) => {
+    if (typeof ok !== 'function') return;
+    const codigo = String((d && d.codigo) || '').toUpperCase(), s = salas.get(codigo);
+    if (!s) return ok({ erro: 'Sala não encontrada. Confira o código.' });
+    if (s.jogadores.has(socket.id)) return ok({ id: socket.id, cor: s.jogadores.get(socket.id).cor, ...resumo(codigo) });
+    if (s.jogadores.size >= MAX_JOGADORES) return ok({ erro: 'A sala está cheia (máximo de 6 jogadores).' });
+    sair(socket);
+    ok(colocar(socket, codigo, limparNome(d && d.nome)));
+    avisar(codigo);
+  });
+  socket.on('sair', () => sair(socket));
+
+  socket.on('comecar', d => {
+    const s = minha();
+    if (!s || s.anfitriao !== socket.id) return;
+    s.partida = { semente: 1 + Math.floor(Math.random() * 2e9), dif: limparDif(d && d.dif) };
+    s.ultimoB = Date.now() + 15000; // tempo para todos montarem o mapa
+    for (const j of s.jogadores.values()) { j.jogando = true; j.visto = 0; }
+    io.to(socket.data.sala).emit('comecou', s.partida);
+    avisar(socket.data.sala);
+  });
+  socket.on('participar', () => {
+    const s = minha();
+    if (!s || !s.partida) return;
+    s.jogadores.get(socket.id).jogando = true;
+    socket.emit('comecou', { ...s.partida, tarde: true });
+  });
+  socket.on('acabou', () => {
+    const s = minha();
+    if (!s || s.anfitriao !== socket.id) return;
+    s.partida = null;
+    for (const j of s.jogadores.values()) j.jogando = false;
+    avisar(socket.data.sala);
+  });
+
+  socket.on('p', p => {
+    const s = minha();
+    if (!s || !permitido() || !Array.isArray(p) || p.length !== 8 || !p.every(Number.isFinite)) return;
+    s.jogadores.get(socket.id).visto = Date.now();
+    socket.to(socket.data.sala).volatile.emit('p', socket.id, p);
+  });
+  socket.on('b', b => {
+    const s = minha();
+    if (!s || s.anfitriao !== socket.id || !permitido()) return;
+    s.ultimoB = Date.now();
+    socket.to(socket.data.sala).volatile.emit('b', b);
+  });
+  socket.on('ev', m => {
+    const s = minha();
+    if (!s || !permitido() || !m || typeof m.t !== 'string') return;
+    if (SO_ANFITRIAO.has(m.t) ? s.anfitriao !== socket.id : !LIVRES.has(m.t)) return;
+    const msg = { t: m.t, d: m.d };
+    if (m.t === 'dano' || m.t === 'pega' || m.t === 'quer') io.to(s.anfitriao).emit('ev', socket.id, msg);
+    else if (m.para) { if (s.jogadores.has(m.para)) io.to(m.para).emit('ev', socket.id, msg); }
+    else socket.to(socket.data.sala).emit('ev', socket.id, msg);
+  });
+  socket.on('disconnect', () => sair(socket));
+});
+
+// se a aba do anfitrião ficou escondida ou travou, passa o comando adiante
+setInterval(() => {
+  const agora = Date.now();
+  for (const [codigo, s] of salas) {
+    if (!s.partida || s.jogadores.size < 2 || agora - s.ultimoB < SILENCIO_MS) continue;
+    const ativo = [...s.jogadores].some(([id, j]) => id !== s.anfitriao && j.jogando && agora - (j.visto || 0) < 2000);
+    if (ativo) { trocarAnfitriao(s); avisar(codigo); }
+  }
+}, 1000);
+
+server.listen(PORTA, () => console.log(`Labirinto no ar na porta ${PORTA}`));
