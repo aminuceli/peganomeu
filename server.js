@@ -69,8 +69,8 @@ function trocarAnfitriao(s) {
 }
 
 // mensagens que só o anfitrião pode mandar
-const SO_ANFITRIAO = new Set(['bt', 'morte', 'ferir', 'pegou', 'reviver', 'fim', 'itens', 'item']);
-const LIVRES = new Set(['tj', 'dano', 'caiu', 'pega', 'levanta', 'quer']);
+const SO_ANFITRIAO = new Set(['bt', 'morte', 'ferir', 'pegou', 'reviver', 'fim', 'itens', 'item', 'boom', 'barris', 'gb']);
+const LIVRES = new Set(['tj', 'dano', 'caiu', 'pega', 'levanta', 'quer', 'gr', 'gx', 'tirob', 'placar']);
 
 io.on('connection', socket => {
   let cota = 120, ultima = Date.now();
@@ -142,7 +142,7 @@ io.on('connection', socket => {
     if (!s || !permitido() || !m || typeof m.t !== 'string') return;
     if (SO_ANFITRIAO.has(m.t) ? s.anfitriao !== socket.id : !LIVRES.has(m.t)) return;
     const msg = { t: m.t, d: m.d };
-    if (m.t === 'dano' || m.t === 'pega' || m.t === 'quer') io.to(s.anfitriao).emit('ev', socket.id, msg);
+    if (m.t === 'dano' || m.t === 'pega' || m.t === 'quer' || m.t === 'tirob') io.to(s.anfitriao).emit('ev', socket.id, msg);
     else if (m.para) { if (s.jogadores.has(m.para)) io.to(m.para).emit('ev', socket.id, msg); }
     else socket.to(socket.data.sala).emit('ev', socket.id, msg);
   });
