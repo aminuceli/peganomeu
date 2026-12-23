@@ -35,7 +35,22 @@ function resumo(codigo) {
     jogadores: [...s.jogadores].map(([id, j]) => ({ id, nome: j.nome, cor: j.cor, pers: j.pers }))
   };
 }
-const avisar = codigo => io.to(codigo).emit('sala', resumo(codigo));
+const avisar = codigo => { io.to(codigo).emit('sala', resumo(codigo)); mudou(); };
+
+// saguão: quem ainda não entrou em nenhuma sala recebe a lista das abertas
+function listaSalas() {
+  return [...salas].filter(([, s]) => !s.privada).slice(-50).reverse().map(([codigo, s]) => {
+    const dono = s.jogadores.get(s.anfitriao);
+    return {
+      codigo, dono: dono ? dono.nome : 'Jogador', n: s.jogadores.size, max: MAX_JOGADORES,
+      rolando: !!s.partida, cen: s.partida ? s.partida.cen : -1, dif: s.partida ? s.partida.dif : -1
+    };
+  });
+}
+let avisoLista = null;
+function mudou() { // junta mudanças próximas em um único aviso
+  if (!avisoLista) avisoLista = setTimeout(() => { avisoLista = null; io.to('saguao').emit('salas', listaSalas()); }, 150);
+}
 const limparNome = n => String(n || 'Jogador').replace(/[<>\u0000-\u001f]/g, '').trim().slice(0, 14) || 'Jogador';
 const limparDif = d => [0, 1, 2].includes(d) ? d : 1;
 
@@ -48,7 +63,9 @@ function colocar(socket, codigo, nome, pers) {
   while (usadas.has(cor)) cor++;
   s.jogadores.set(socket.id, { nome, cor, pers: limparPers(pers), jogando: false });
   socket.data.sala = codigo;
+  socket.leave('saguao');
   socket.join(codigo);
+  mudou();
   return { id: socket.id, cor, ...resumo(codigo) };
 }
 function sair(socket) {
@@ -56,8 +73,9 @@ function sair(socket) {
   socket.data.sala = null;
   if (!s) return;
   socket.leave(codigo);
+  if (socket.connected) { socket.join('saguao'); socket.emit('salas', listaSalas()); }
   s.jogadores.delete(socket.id);
-  if (!s.jogadores.size) { salas.delete(codigo); return; }
+  if (!s.jogadores.size) { salas.delete(codigo); mudou(); return; }
   if (s.anfitriao === socket.id) trocarAnfitriao(s);
   avisar(codigo);
 }
@@ -83,13 +101,15 @@ io.on('connection', socket => {
     return cota >= 1 && (cota--, true);
   };
   const minha = () => salas.get(socket.data.sala);
+  socket.join('saguao');
+  socket.emit('salas', listaSalas());
 
   socket.on('criar', (d, ok) => {
     if (typeof ok !== 'function') return;
     if (salas.size >= 200) return ok({ erro: 'O servidor está cheio. Tente mais tarde.' });
     sair(socket);
     const codigo = novoCodigo();
-    salas.set(codigo, { jogadores: new Map(), anfitriao: socket.id, partida: null, ultimoB: 0 });
+    salas.set(codigo, { jogadores: new Map(), anfitriao: socket.id, partida: null, ultimoB: 0, privada: !!(d && d.privada) });
     ok(colocar(socket, codigo, limparNome(d && d.nome), d && d.pers));
   });
   socket.on('entrar', (d, ok) => {
